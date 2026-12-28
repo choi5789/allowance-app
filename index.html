@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="용돈관리" />
+  <meta name="theme-color" content="#F2F2F7" />
+  <title>용돈관리</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Ctext x='90' y='118' font-size='88' text-anchor='middle' fill='white' font-family='-apple-system,sans-serif' font-weight='700'%3E%E2%82%A9%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23007AFF'/%3E%3Ctext x='90' y='118' font-size='88' text-anchor='middle' fill='white' font-family='-apple-system,sans-serif' font-weight='700'%3E%E2%82%A9%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #F2F2F7;
+      --card: #FFFFFF;
+      --text: #1C1C1E;
+      --sub: #8E8E93;
+      --line: #E5E5EA;
+      --blue: #007AFF;
+      --blue-soft: #EAF3FF;
+      --green: #34C759;
+      --green-soft: #E9F9EE;
+      --red: #FF3B30;
+      --red-soft: #FFECEB;
+      --orange: #FF9500;
+      --radius: 16px;
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      overscroll-behavior-y: none;
+    }
+
+    .app-shell {
+      max-width: 760px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding: calc(12px + env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom));
+    }
+
+    /* Header */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+
+    .top-title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--sub);
+      border: 1px solid var(--line);
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    .sync-pill:active { transform: scale(0.96); }
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #C7C7CC;
+    }
+    .sync-pill.connected .sync-dot { background: var(--green); }
+    .sync-pill.connected { color: #1D7A36; border-color: #C7EED2; background: var(--green-soft); }
+    .sync-pill.syncing .sync-dot { background: var(--orange); animation: pulse 1s infinite; }
+    .sync-pill.error .sync-dot { background: var(--red); }
+    .sync-pill.error { color: var(--red); border-color: #FFD0CD; background: var(--red-soft); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* Period Navigator */
+    .period-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 8px 12px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .nav-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: none;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .nav-btn:active { background: var(--line); }
+
+    .period-label {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    /* Summary Grid */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 13px 12px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .stat-card.clickable {
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: border-color 0.15s;
+    }
+    .stat-card.clickable:hover { border-color: var(--blue); }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--sub);
+      font-weight: 600;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .edit-tag {
+      font-size: 10px;
+      color: var(--blue);
+      background: var(--blue-soft);
+      padding: 1px 6px;
+      border-radius: 6px;
+    }
+
+    .stat-val {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .val-income { color: var(--blue); }
+    .val-expense { color: var(--text); }
+    .val-pos { color: #1D7A36; }
+    .val-neg { color: var(--red); }
+
+    /* Card */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 12px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Chips */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .chip {
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .chip:active { background: var(--line); }
+    .chip.refund {
+      color: var(--blue);
+      background: var(--blue-soft);
+      border-color: #C7E0FF;
+    }
+
+    /* Form */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 118px 1fr 124px;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .form-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .form-grid .input-purpose {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .input {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #FAFAFC;
+      color: var(--text);
+      font-size: 15px;
+      font-family: inherit;
+      outline: none;
+    }
+    .input:focus {
+      border-color: var(--blue);
+      background: #FFF;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      height: 44px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 16px;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary { background: var(--blue); color: #FFF; flex: 1; }
+    .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--line); }
+    .btn-danger { background: var(--red-soft); color: var(--red); }
+    .btn-green { background: var(--green); color: #FFF; }
+
+    .sign-toggle {
+      width: 84px;
+      flex-shrink: 0;
+      font-size: 13px;
+    }
+    .sign-toggle.minus-mode {
+      background: var(--blue-soft);
+      color: var(--blue);
+      border: 1px solid var(--blue);
+    }
+
+    /* Transaction List */
+    .tx-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .tx-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 2px;
+      border-bottom: 1px solid var(--line);
+      gap: 10px;
+    }
+    .tx-item:last-child { border-bottom: none; }
+
+    .tx-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .tx-date {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--sub);
+      background: var(--bg);
+      padding: 4px 8px;
+      border-radius: 8px;
+      min-width: 48px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .tx-purpose {
+      font-size: 15px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tx-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .tx-amount {
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .tx-amount.refund { color: var(--blue); }
+
+    .del-btn {
+      border: none;
+      background: transparent;
+      color: #C7C7CC;
+      font-size: 18px;
+      padding: 4px 6px;
+      cursor: pointer;
+      border-radius: 8px;
+    }
+    .del-btn:hover, .del-btn:active {
+      color: var(--red);
+      background: var(--red-soft);
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--sub);
+      padding: 28px 12px;
+      font-size: 14px;
+    }
+
+    /* Yearly Summary Table & Chart */
+    .chart-wrap {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      height: 140px;
+      gap: 5px;
+      padding: 14px 4px 4px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 12px;
+    }
+
+    .bar-col {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      cursor: pointer;
+    }
+
+    .bar-pair {
+      width: 100%;
+      max-width: 24px;
+      height: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .bar-inc {
+      width: 45%;
+      background: #B8DAFF;
+      border-radius: 3px 3px 0 0;
+      min-height: 2px;
+    }
+    .bar-exp {
+      width: 45%;
+      background: var(--blue);
+      border-radius: 3px 3px 0 0;
+      min-height: 2px;
+    }
+    .bar-exp.over { background: var(--red); }
+
+    .bar-lbl {
+      font-size: 10.5px;
+      color: var(--sub);
+      margin-top: 5px;
+      font-weight: 600;
+    }
+
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .summary-table th {
+      text-align: right;
+      color: var(--sub);
+      font-weight: 600;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--line);
+      font-size: 12px;
+    }
+    .summary-table th:first-child { text-align: left; }
+
+    .summary-table td {
+      text-align: right;
+      padding: 10px 6px;
+      border-bottom: 1px solid var(--line);
+    }
+    .summary-table td:first-child {
+      text-align: left;
+      font-weight: 700;
+    }
+    .summary-table tbody tr {
+      cursor: pointer;
+    }
+    .summary-table tbody tr:hover { background: #F8F8FA; }
+    .summary-table tfoot td {
+      font-weight: 800;
+      background: #F9F9FB;
+      border-top: 2px solid var(--line);
+      border-bottom: none;
+    }
+
+    /* Settings */
+    .setting-group {
+      margin-bottom: 14px;
+    }
+    .setting-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .setting-hint {
+      font-size: 12px;
+      color: var(--sub);
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .btn-row .btn { flex: 1; min-width: 130px; font-size: 14px; }
+
+    /* Bottom Tab Bar */
+    .tab-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: center;
+      padding: 6px 0 calc(6px + env(safe-area-inset-bottom));
+      z-index: 100;
+    }
+
+    .tab-inner {
+      width: 100%;
+      max-width: 760px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--sub);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 4px 0;
+      cursor: pointer;
+    }
+    .tab-btn .icon { font-size: 20px; line-height: 1; }
+    .tab-btn.active { color: var(--blue); }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(78px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(28, 28, 30, 0.92);
+      color: #FFF;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 200;
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.4);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 300;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 360px;
+      background: var(--card);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.18);
+    }
+    .modal-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin: 0 0 12px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <div class="top-bar">
+      <div class="top-title">용돈관리</div>
+      <button id="syncPill" class="sync-pill" onclick="handleSyncPillClick()" title="클릭하여 구글 시트 동기화">
+        <span class="sync-dot"></span>
+        <span id="syncText">로컬 저장</span>
+      </button>
+    </div>
+
+    <!-- VIEW 1: 세부 내역 -->
+    <section id="view-detail" class="view active">
+      <div class="period-nav">
+        <button class="nav-btn" onclick="changeMonth(-1)">‹</button>
+        <div class="period-label" id="detailPeriodLabel">2026년 12월</div>
+        <button class="nav-btn" onclick="changeMonth(1)">›</button>
+      </div>
+
+      <div class="summary-grid">
+        <div class="stat-card clickable" onclick="openIncomeModal()">
+          <div class="stat-label">수입 <span class="edit-tag">수정</span></div>
+          <div class="stat-val val-income" id="statIncome">0원</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">지출</div>
+          <div class="stat-val val-expense" id="statExpense">0원</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">잔액</div>
+          <div class="stat-val" id="statBalance">0원</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">지출 입력</div>
+        <div class="chips">
+          <button type="button" class="chip" onclick="pickChip('커피')">☕ 커피</button>
+          <button type="button" class="chip" onclick="pickChip('밥')">🍚 밥</button>
+          <button type="button" class="chip" onclick="pickChip('캠핑용품')">⛺ 캠핑용품</button>
+          <button type="button" class="chip" onclick="pickChip('차량용품')">🚗 차량용품</button>
+          <button type="button" class="chip" onclick="pickChip('생활용품')">🛒 생활용품</button>
+          <button type="button" class="chip" onclick="pickChip('음료/간식')">🥤 음료/간식</button>
+          <button type="button" class="chip refund" onclick="pickChip('반품', true)">↩ 반품(-)</button>
+        </div>
+
+        <form id="txForm" onsubmit="addTransaction(event)">
+          <div class="form-grid">
+            <input type="date" id="txDate" class="input" required />
+            <input type="text" id="txPurpose" class="input input-purpose" placeholder="목적 (예: 커피, 캠핑용품)" required />
+            <input type="number" id="txAmount" class="input" inputmode="numeric" placeholder="금액" required />
+          </div>
+          <div class="form-actions">
+            <button type="button" id="signToggle" class="btn btn-secondary sign-toggle" onclick="toggleRefundMode()">지출 (+)</button>
+            <button type="submit" id="addBtn" class="btn btn-primary">내역 추가</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>세부 내역</span>
+          <span id="txCount" style="font-size:13px; color:var(--sub); font-weight:600;">0건</span>
+        </div>
+        <ul id="txList" class="tx-list"></ul>
+      </div>
+    </section>
+
+    <!-- VIEW 2: 월별 요약 -->
+    <section id="view-summary" class="view">
+      <div class="period-nav">
+        <button class="nav-btn" onclick="changeYear(-1)">‹</button>
+        <div class="period-label" id="summaryYearLabel">2026년</div>
+        <button class="nav-btn" onclick="changeYear(1)">›</button>
+      </div>
+
+      <div class="summary-grid">
+        <div class="stat-card">
+          <div class="stat-label">연간 수입</div>
+          <div class="stat-val val-income" id="yearIncome">0원</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">연간 지출</div>
+          <div class="stat-val val-expense" id="yearExpense">0원</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">연간 잔액</div>
+          <div class="stat-val" id="yearBalance">0원</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>월별 추이 (1~12월)</span>
+          <span style="font-size:11.5px; color:var(--sub); font-weight:500;">연파랑: 수입 / 파랑: 지출 / 빨강: 초과</span>
+        </div>
+        <div id="yearChart" class="chart-wrap"></div>
+
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th>월</th>
+              <th>수입</th>
+              <th>지출</th>
+              <th>잔액</th>
+            </tr>
+          </thead>
+          <tbody id="summaryTableBody"></tbody>
+          <tfoot>
+            <tr>
+              <td>소계</td>
+              <td id="footIncome">0</td>
+              <td id="footExpense">0</td>
+              <td id="footBalance">0</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- VIEW 3: 동기화 / 설정 -->
+    <section id="view-settings" class="view">
+      <div class="card">
+        <div class="card-title">구글 스프레드시트 실시간 동기화</div>
+        <div class="setting-group">
+          <label class="setting-label" for="sheetUrlInput">Apps Script 웹 앱 URL</label>
+          <input type="url" id="sheetUrlInput" class="input" placeholder="https://script.google.com/macros/s/.../exec" />
+          <div class="setting-hint" id="syncMetaText">
+            URL을 저장하면 아이폰·아이패드·PC 어디서든 입력/삭제한 내역이 구글 스프레드시트에 실시간으로 동기화됩니다.
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="saveAndSyncSheetUrl()">연결 및 불러오기</button>
+          <button class="btn btn-secondary" onclick="syncFromSheets(true)">지금 새로고침</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="pushLocalToSheets()">로컬 내역 시트로 올리기</button>
+          <button class="btn btn-danger" onclick="disconnectSheet()">연결 해제</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">기본 설정</div>
+        <div class="setting-group">
+          <label class="setting-label" for="defaultIncomeInput">기본 월 용돈 (원)</label>
+          <div style="display:flex; gap:8px;">
+            <input type="number" id="defaultIncomeInput" class="input" inputmode="numeric" placeholder="300000" />
+            <button class="btn btn-secondary" onclick="saveDefaultIncome()">저장</button>
+          </div>
+          <div class="setting-hint">별도로 수입을 입력하지 않은 달의 기본 표시 기준입니다. (월별 수입 카드를 눌러 개별 수정 가능)</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">파일 백업 및 내보내기</div>
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="exportJSON()">JSON 백업 저장</button>
+          <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">JSON 불러오기</button>
+          <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="exportCSV()">엑셀/Numbers용 CSV 저장</button>
+          <button class="btn btn-danger" onclick="clearLocalData()">로컬 캐시 비우기</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Bottom Tab Bar -->
+  <nav class="tab-bar">
+    <div class="tab-inner">
+      <button class="tab-btn active" data-tab="detail" onclick="switchTab('detail')">
+        <span class="icon">📝</span>
+        <span>세부 내역</span>
+      </button>
+      <button class="tab-btn" data-tab="summary" onclick="switchTab('summary')">
+        <span class="icon">📊</span>
+        <span>월별 요약</span>
+      </button>
+      <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">
+        <span class="icon">☁️</span>
+        <span>동기화·설정</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Income Edit Modal -->
+  <div id="incomeModal" class="modal-backdrop" onclick="if(event.target===this) closeIncomeModal()">
+    <div class="modal-box">
+      <h3 class="modal-title" id="incomeModalTitle">2026년 12월 수입 수정</h3>
+      <input type="number" id="incomeModalInput" class="input" inputmode="numeric" placeholder="금액 (원)" style="margin-bottom:14px;" />
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="closeIncomeModal()">취소</button>
+        <button class="btn btn-primary" onclick="confirmIncomeModal()">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'allowance_app_v2_data';
+    const URL_KEY = 'allowance_app_v2_sheet_url';
+    const DEFAULT_INCOME_KEY = 'allowance_app_v2_default_income';
+
+    const now = new Date();
+    let state = {
+      year: now.getFullYear(),
+      month: now.getMonth() + 1,
+      transactions: [],
+      incomes: {}, // "YYYY-M": number
+      sheetUrl: localStorage.getItem(URL_KEY) || '',
+      defaultIncome: Number(localStorage.getItem(DEFAULT_INCOME_KEY) || 300000),
+      isRefundMode: false,
+      lastSyncedAt: null
+    };
+
+    // --- Init ---
+    function init() {
+      loadLocal();
+      document.getElementById('sheetUrlInput').value = state.sheetUrl;
+      document.getElementById('defaultIncomeInput').value = state.defaultIncome;
+      setDefaultDateInput();
+      renderAll();
+
+      if (state.sheetUrl) {
+        syncFromSheets(false);
+      } else {
+        setSyncStatus('idle', '로컬 저장');
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && state.sheetUrl) {
+          syncFromSheets(false);
+        }
+      });
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.transactions = Array.isArray(parsed.transactions) ? parsed.transactions : [];
+          state.incomes = parsed.incomes && typeof parsed.incomes === 'object' ? parsed.incomes : {};
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function saveLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        transactions: state.transactions,
+        incomes: state.incomes
+      }));
+    }
+
+    // --- Helpers ---
+    function fmt(n) {
+      return Number(n || 0).toLocaleString('ko-KR');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function setSyncStatus(type, text) {
+      const pill = document.getElementById('syncPill');
+      const label = document.getElementById('syncText');
+      pill.className = 'sync-pill';
+      if (type === 'connected') pill.classList.add('connected');
+      else if (type === 'syncing') pill.classList.add('syncing');
+      else if (type === 'error') pill.classList.add('error');
+      label.textContent = text;
+    }
+
+    function setDefaultDateInput() {
+      const today = new Date();
+      let y = state.year;
+      let m = state.month;
+      let d = (today.getFullYear() === y && today.getMonth() + 1 === m) ? today.getDate() : 1;
+      const mm = String(m).padStart(2, '0');
+      const dd = String(d).padStart(2, '0');
+      document.getElementById('txDate').value = `${y}-${mm}-${dd}`;
+    }
+
+    // Parse any date string (YYYY-MM-DD, M/D, or Sheets Date string) into { display: "M/D", sortKey: number }
+    function normalizeDate(dateStr, fallbackYear, fallbackMonth) {
+      if (!dateStr) return { display: `${fallbackMonth}/1`, sortKey: 1 };
+      const s = String(dateStr).trim();
+
+      // YYYY-MM-DD
+      let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      if (m) {
+        const mo = Number(m[2]), da = Number(m[3]);
+        return { display: `${mo}/${da}`, sortKey: mo * 100 + da };
+      }
+
+      // M/D
+      m = s.match(/^(\d{1,2})\/(\d{1,2})$/);
+      if (m) {
+        const mo = Number(m[1]), da = Number(m[2]);
+        return { display: `${mo}/${da}`, sortKey: mo * 100 + da };
+      }
+
+      // JS Date string returned by Google Sheets
+      const dObj = new Date(s);
+      if (!isNaN(dObj.getTime())) {
+        const mo = dObj.getMonth() + 1;
+        const da = dObj.getDate();
+        return { display: `${mo}/${da}`, sortKey: mo * 100 + da };
+      }
+
+      return { display: s, sortKey: 0 };
+    }
+
+    function getMonthIncome(year, month) {
+      const key = `${year}-${month}`;
+      if (Object.prototype.hasOwnProperty.call(state.incomes, key)) {
+        return Number(state.incomes[key]) || 0;
+      }
+      // Show default income only if there are transactions in that month or it's the current selected month
+      const hasTx = state.transactions.some(t => Number(t.year) === year && Number(t.month) === month);
+      if (hasTx || (year === state.year && month === state.month)) {
+        return state.defaultIncome;
+      }
+      return 0;
+    }
+
+    // --- Navigation ---
+    function switchTab(tab) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(`view-${tab}`).classList.add('active');
+      document.querySelector(`.tab-btn[data-tab="${tab}"]`).classList.add('active');
+      renderAll();
+    }
+
+    function changeMonth(delta) {
+      state.month += delta;
+      if (state.month < 1) { state.month = 12; state.year--; }
+      if (state.month > 12) { state.month = 1; state.year++; }
+      setDefaultDateInput();
+      renderAll();
+    }
+
+    function changeYear(delta) {
+      state.year += delta;
+      setDefaultDateInput();
+      renderAll();
+    }
+
+    function jumpToMonth(month) {
+      state.month = month;
+      setDefaultDateInput();
+      switchTab('detail');
+    }
+
+    // --- Input Helpers ---
+    function pickChip(text, isRefund = false) {
+      document.getElementById('txPurpose').value = text;
+      setRefundMode(isRefund);
+      document.getElementById('txAmount').focus();
+    }
+
+    function setRefundMode(flag) {
+      state.isRefundMode = flag;
+      const btn = document.getElementById('signToggle');
+      if (flag) {
+        btn.textContent = '반품 (-)';
+        btn.classList.add('minus-mode');
+      } else {
+        btn.textContent = '지출 (+)';
+        btn.classList.remove('minus-mode');
+      }
+    }
+
+    function toggleRefundMode() {
+      setRefundMode(!state.isRefundMode);
+    }
+
+    // --- CRUD & Google Sheets Sync ---
+    async function postToSheets(payload) {
+      if (!state.sheetUrl) return true;
+      setSyncStatus('syncing', '저장 중...');
+      try {
+        const res = await fetch(state.sheetUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json && json.status === 'ok') {
+          state.lastSyncedAt = new Date();
+          updateSyncMeta();
+          setSyncStatus('connected', '시트 동기화됨');
+          return true;
+        }
+        throw new Error('Unexpected response');
+      } catch (err) {
+        console.error('Sheet POST error:', err);
+        setSyncStatus('error', '동기화 실패');
+        showToast('시트 전송 실패 (기기에는 저장됨)');
+        return false;
+      }
+    }
+
+    async function syncFromSheets(showFeedback = true) {
+      if (!state.sheetUrl) {
+        if (showFeedback) showToast('먼저 구글 시트 URL을 입력해 주세요.');
+        return;
+      }
+      setSyncStatus('syncing', '불러오는 중...');
+      try {
+        const sep = state.sheetUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${state.sheetUrl}${sep}_t=${Date.now()}`, { method: 'GET' });
+        const json = await res.json();
+        if (json && json.status === 'ok') {
+          state.transactions = Array.isArray(json.transactions) ? json.transactions : [];
+          state.incomes = json.incomes && typeof json.incomes === 'object' ? json.incomes : {};
+          saveLocal();
+          state.lastSyncedAt = new Date();
+          updateSyncMeta();
+          setSyncStatus('connected', '시트 동기화됨');
+          renderAll();
+          if (showFeedback) showToast('구글 시트 동기화 완료!');
+        } else {
+          throw new Error('Invalid response');
+        }
+      } catch (err) {
+        console.error('Sheet GET error:', err);
+        setSyncStatus('error', '연결 오류');
+        if (showFeedback) showToast('시트 불러오기 실패. URL과 배포 권한을 확인해 주세요.');
+      }
+    }
+
+    function handleSyncPillClick() {
+      if (state.sheetUrl) {
+        syncFromSheets(true);
+      } else {
+        switchTab('settings');
+        showToast('구글 시트 URL을 입력해 연동하세요.');
+      }
+    }
+
+    function updateSyncMeta() {
+      const el = document.getElementById('syncMetaText');
+      if (!state.sheetUrl) {
+        el.textContent = 'URL을 저장하면 아이폰·아이패드·PC 어디서든 입력/삭제한 내역이 구글 스프레드시트에 실시간으로 동기화됩니다.';
+        return;
+      }
+      const t = state.lastSyncedAt ? state.lastSyncedAt.toLocaleTimeString('ko-KR') : '-';
+      el.textContent = `연결됨 · 마지막 동기화: ${t}`;
+    }
+
+    async function addTransaction(e) {
+      e.preventDefault();
+      const dateVal = document.getElementById('txDate').value;
+      const purpose = document.getElementById('txPurpose').value.trim();
+      const rawAmount = Number(document.getElementById('txAmount').value);
+
+      if (!dateVal || !purpose || !rawAmount) return;
+
+      const [y, m, d] = dateVal.split('-').map(Number);
+      let amount = Math.abs(rawAmount);
+      if (state.isRefundMode || rawAmount < 0) {
+        amount = -amount;
+      }
+
+      const tx = {
+        id: String(Date.now()) + '_' + Math.random().toString(36).slice(2, 6),
+        year: y,
+        month: m,
+        date: `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+        purpose,
+        amount
+      };
+
+      state.transactions.push(tx);
+      state.year = y;
+      state.month = m;
+      saveLocal();
+      renderAll();
+
+      // Reset inputs
+      document.getElementById('txPurpose').value = '';
+      document.getElementById('txAmount').value = '';
+      setRefundMode(false);
+
+      showToast(state.sheetUrl ? '저장 및 시트 동기화 중...' : '내역이 추가되었습니다.');
+      await postToSheets({ action: 'add', ...tx });
+    }
+
+    async function deleteTransaction(id) {
+      if (!confirm('이 내역을 삭제할까요?')) return;
+      state.transactions = state.transactions.filter(t => String(t.id) !== String(id));
+      saveLocal();
+      renderAll();
+      showToast('삭제되었습니다.');
+      await postToSheets({ action: 'delete', id: String(id) });
+    }
+
+    // --- Income Modal ---
+    function openIncomeModal() {
+      document.getElementById('incomeModalTitle').textContent = `${state.year}년 ${state.month}월 수입 수정`;
+      document.getElementById('incomeModalInput').value = getMonthIncome(state.year, state.month);
+      document.getElementById('incomeModal').classList.add('open');
+      setTimeout(() => document.getElementById('incomeModalInput').focus(), 80);
+    }
+
+    function closeIncomeModal() {
+      document.getElementById('incomeModal').classList.remove('open');
+    }
+
+    async function confirmIncomeModal() {
+      const val = Number(document.getElementById('incomeModalInput').value);
+      if (isNaN(val) || val < 0) return;
+      state.incomes[`${state.year}-${state.month}`] = val;
+      saveLocal();
+      closeIncomeModal();
+      renderAll();
+      showToast('월 수입이 저장되었습니다.');
+      await postToSheets({
+        action: 'setIncome',
+        year: state.year,
+        month: state.month,
+        income: val
+      });
+    }
+
+    // --- Render ---
+    function renderAll() {
+      renderDetail();
+      renderSummary();
+      updateSyncMeta();
+    }
+
+    function renderDetail() {
+      document.getElementById('detailPeriodLabel').textContent = `${state.year}년 ${state.month}월`;
+
+      const list = state.transactions
+        .filter(t => Number(t.year) === state.year && Number(t.month) === state.month)
+        .map(t => ({ ...t, _norm: normalizeDate(t.date, t.year, t.month) }))
+        .sort((a, b) => b._norm.sortKey - a._norm.sortKey || String(b.id).localeCompare(String(a.id)));
+
+      const income = getMonthIncome(state.year, state.month);
+      const expense = list.reduce((acc, t) => acc + Number(t.amount || 0), 0);
+      const balance = income - expense;
+
+      document.getElementById('statIncome').textContent = `${fmt(income)}원`;
+      document.getElementById('statExpense').textContent = `${fmt(expense)}원`;
+
+      const balEl = document.getElementById('statBalance');
+      balEl.textContent = `${fmt(balance)}원`;
+      balEl.className = 'stat-val ' + (balance >= 0 ? 'val-pos' : 'val-neg');
+
+      document.getElementById('txCount').textContent = `${list.length}건`;
+
+      const ul = document.getElementById('txList');
+      if (list.length === 0) {
+        ul.innerHTML = `<li class="empty-state">등록된 내역이 없습니다.<br/>위에서 지출을 입력해 보세요.</li>`;
+        return;
+      }
+
+      ul.innerHTML = list.map(t => {
+        const amt = Number(t.amount || 0);
+        const isRefund = amt < 0;
+        return `
+          <li class="tx-item">
+            <div class="tx-left">
+              <span class="tx-date">${escapeHtml(t._norm.display)}</span>
+              <span class="tx-purpose">${escapeHtml(t.purpose)}</span>
+            </div>
+            <div class="tx-right">
+              <span class="tx-amount ${isRefund ? 'refund' : ''}">${isRefund ? '' : ''}${fmt(amt)}원</span>
+              <button class="del-btn" onclick="deleteTransaction('${escapeHtml(String(t.id))}')" title="삭제">✕</button>
+            </div>
+          </li>
+        `;
+      }).join('');
+    }
+
+    function renderSummary() {
+      document.getElementById('summaryYearLabel').textContent = `${state.year}년`;
+
+      let totalInc = 0, totalExp = 0;
+      const months = [];
+      let maxVal = 1;
+
+      for (let m = 1; m <= 12; m++) {
+        const mList = state.transactions.filter(t => Number(t.year) === state.year && Number(t.month) === m);
+        const exp = mList.reduce((acc, t) => acc + Number(t.amount || 0), 0);
+        const key = `${state.year}-${m}`;
+        const hasExplicitInc = Object.prototype.hasOwnProperty.call(state.incomes, key);
+        const inc = hasExplicitInc ? (Number(state.incomes[key]) || 0) : (mList.length > 0 ? state.defaultIncome : 0);
+        const bal = inc - exp;
+
+        totalInc += inc;
+        totalExp += exp;
+        maxVal = Math.max(maxVal, inc, exp);
+        months.push({ m, inc, exp, bal });
+      }
+
+      const totalBal = totalInc - totalExp;
+      document.getElementById('yearIncome').textContent = `${fmt(totalInc)}원`;
+      document.getElementById('yearExpense').textContent = `${fmt(totalExp)}원`;
+      const ybEl = document.getElementById('yearBalance');
+      ybEl.textContent = `${fmt(totalBal)}원`;
+      ybEl.className = 'stat-val ' + (totalBal >= 0 ? 'val-pos' : 'val-neg');
+
+      // Chart
+      document.getElementById('yearChart').innerHTML = months.map(row => {
+        const hInc = Math.round((row.inc / maxVal) * 100);
+        const hExp = Math.round((Math.max(0, row.exp) / maxVal) * 100);
+        const isOver = row.exp > row.inc && row.exp > 0;
+        return `
+          <div class="bar-col" onclick="jumpToMonth(${row.m})">
+            <div class="bar-pair">
+              <div class="bar-inc" style="height:${hInc}%"></div>
+              <div class="bar-exp ${isOver ? 'over' : ''}" style="height:${hExp}%"></div>
+            </div>
+            <div class="bar-lbl">${row.m}</div>
+          </div>
+        `;
+      }).join('');
+
+      // Table
+      document.getElementById('summaryTableBody').innerHTML = months.map(row => {
+        const balClass = row.bal < 0 ? 'val-neg' : (row.bal > 0 ? 'val-pos' : '');
+        return `
+          <tr onclick="jumpToMonth(${row.m})">
+            <td>${row.m}월</td>
+            <td>${fmt(row.inc)}</td>
+            <td>${fmt(row.exp)}</td>
+            <td class="${balClass}">${fmt(row.bal)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('footIncome').textContent = fmt(totalInc);
+      document.getElementById('footExpense').textContent = fmt(totalExp);
+      const fb = document.getElementById('footBalance');
+      fb.textContent = fmt(totalBal);
+      fb.className = totalBal < 0 ? 'val-neg' : 'val-pos';
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    // --- Settings Actions ---
+    function saveAndSyncSheetUrl() {
+      const url = document.getElementById('sheetUrlInput').value.trim();
+      if (!url.startsWith('https://script.google.com/')) {
+        showToast('올바른 Apps Script 웹 앱 URL을 입력해 주세요.');
+        return;
+      }
+      state.sheetUrl = url;
+      localStorage.setItem(URL_KEY, url);
+      syncFromSheets(true);
+    }
+
+    function disconnectSheet() {
+      if (!state.sheetUrl) return;
+      if (!confirm('구글 시트 연결을 해제할까요? (시트 데이터는 삭제되지 않습니다)')) return;
+      state.sheetUrl = '';
+      localStorage.removeItem(URL_KEY);
+      document.getElementById('sheetUrlInput').value = '';
+      setSyncStatus('idle', '로컬 저장');
+      updateSyncMeta();
+      showToast('연결이 해제되었습니다.');
+    }
+
+    async function pushLocalToSheets() {
+      if (!state.sheetUrl) {
+        showToast('먼저 구글 시트 URL을 연결해 주세요.');
+        return;
+      }
+      if (!confirm(`현재 기기에 있는 내역 ${state.transactions.length}건과 월별 수입을 구글 시트로 전송할까요? (중복 전송에 주의해 주세요)`)) return;
+
+      setSyncStatus('syncing', '업로드 중...');
+      let okCount = 0;
+      for (const tx of state.transactions) {
+        const ok = await postToSheets({ action: 'add', ...tx });
+        if (ok) okCount++;
+      }
+      for (const [k, inc] of Object.entries(state.incomes)) {
+        const [y, m] = k.split('-').map(Number);
+        await postToSheets({ action: 'setIncome', year: y, month: m, income: inc });
+      }
+      showToast(`업로드 완료 (${okCount}건)`);
+      await syncFromSheets(false);
+    }
+
+    function saveDefaultIncome() {
+      const val = Number(document.getElementById('defaultIncomeInput').value);
+      if (isNaN(val) || val < 0) return;
+      state.defaultIncome = val;
+      localStorage.setItem(DEFAULT_INCOME_KEY, String(val));
+      renderAll();
+      showToast('기본 월 용돈이 저장되었습니다.');
+    }
+
+    // --- Backup / Export ---
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportJSON() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        defaultIncome: state.defaultIncome,
+        transactions: state.transactions,
+        incomes: state.incomes
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadBlob(blob, `용돈관리_백업_${stamp}.json`);
+      showToast('JSON 백업 파일이 생성되었습니다.');
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed.transactions)) state.transactions = parsed.transactions;
+          if (parsed.incomes) state.incomes = parsed.incomes;
+          saveLocal();
+          renderAll();
+          showToast('백업을 불러왔습니다.');
+        } catch {
+          showToast('올바른 JSON 백업 파일이 아닙니다.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function exportCSV() {
+      const rows = [['년', '월', '일자', '목적', '금액']];
+      const sorted = [...state.transactions].sort((a, b) =>
+        (a.year - b.year) || (a.month - b.month) || String(a.date).localeCompare(String(b.date))
+      );
+      sorted.forEach(t => {
+        const purpose = `"${String(t.purpose || '').replace(/"/g, '""')}"`;
+        rows.push([t.year, t.month, t.date, purpose, t.amount]);
+      });
+      const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadBlob(blob, `용돈관리_${stamp}.csv`);
+      showToast('CSV 파일이 저장되었습니다.');
+    }
+
+    function clearLocalData() {
+      if (!confirm('이 기기의 로컬 캐시 데이터를 모두 비울까요? (구글 시트 데이터는 유지됩니다)')) return;
+      state.transactions = [];
+      state.incomes = {};
+      saveLocal();
+      renderAll();
+      showToast('로컬 데이터가 초기화되었습니다.');
+    }
+
+    init();
+  </script>
+</body>
+</html>
